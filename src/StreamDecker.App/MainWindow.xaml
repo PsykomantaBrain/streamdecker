@@ -1,0 +1,95 @@
+﻿<Window x:Class="StreamDecker.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ad="https://github.com/Dirkster99/AvalonDock"
+        xmlns:adThemes="clr-namespace:AvalonDock.Themes;assembly=AvalonDock.Themes.VS2013"
+        xmlns:vm="clr-namespace:StreamDecker.App.ViewModels"
+        xmlns:views="clr-namespace:StreamDecker.App.Views"
+        Title="StreamDecker" Width="1600" Height="900" MinWidth="800" MinHeight="500"
+        Background="{StaticResource CanvasBrush}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <DataTemplate DataType="{x:Type vm:DeckDocumentViewModel}">
+            <views:DeckDocumentView />
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Background="#007ACC" Padding="10,3">
+            <TextBlock Text="{Binding StatusText}" Foreground="White" FontSize="12" />
+        </Border>
+
+        <ad:DockingManager x:Name="Dock" DocumentsSource="{Binding Documents}"
+                           ActiveContent="{Binding ActiveContent, Mode=TwoWay}">
+            <ad:DockingManager.Theme>
+                <adThemes:Vs2013DarkTheme />
+            </ad:DockingManager.Theme>
+            <ad:DockingManager.LayoutItemContainerStyle>
+                <Style TargetType="{x:Type ad:LayoutItem}">
+                    <Setter Property="Title" Value="{Binding Model.Title}" />
+                    <Setter Property="ToolTip" Value="{Binding Model.ToolTip}" />
+                    <Setter Property="ContentId" Value="{Binding Model.ContentId}" />
+                </Style>
+            </ad:DockingManager.LayoutItemContainerStyle>
+
+            <ad:LayoutRoot>
+                <ad:LayoutPanel Orientation="Horizontal">
+                    <ad:LayoutAnchorablePane DockWidth="300">
+                        <ad:LayoutAnchorable Title="Profiles" ContentId="profiles" CanClose="False" CanHide="False">
+                            <DockPanel x:Name="ProfilesPane" Background="{StaticResource PanelBrush}">
+                                <DockPanel DockPanel.Dock="Top" Margin="6">
+                                    <Button DockPanel.Dock="Right" Content="Reload" Margin="6,0,0,0" Padding="10,4"
+                                            Command="{Binding ReloadCommand}" ToolTip="Re-read all profiles from disk (F5)" />
+                                    <TextBox x:Name="FilterBox" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Filter profiles by name" />
+                                </DockPanel>
+                                <TreeView x:Name="ProfileTree" ItemsSource="{Binding Devices}" BorderThickness="0"
+                                          Background="Transparent" MouseDoubleClick="OnTreeDoubleClick" KeyDown="OnTreeKeyDown"
+                                          PreviewMouseRightButtonDown="OnTreeRightButtonDown"
+                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                    <TreeView.ItemContainerStyle>
+                                        <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                                            <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" />
+                                        </Style>
+                                    </TreeView.ItemContainerStyle>
+                                    <TreeView.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Open" Click="OnOpenClick" />
+                                            <MenuItem Header="Open to the Side" Click="OnOpenToSideClick" />
+                                        </ContextMenu>
+                                    </TreeView.ContextMenu>
+                                    <TreeView.Resources>
+                                        <HierarchicalDataTemplate DataType="{x:Type vm:DeviceNode}" ItemsSource="{Binding Children}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Detail}" Margin="8,0,0,0" Foreground="{StaticResource DimTextBrush}" />
+                                            </StackPanel>
+                                        </HierarchicalDataTemplate>
+                                        <HierarchicalDataTemplate DataType="{x:Type vm:ProfileNode}" ItemsSource="{Binding Children}">
+                                            <TextBlock Text="{Binding Title}" />
+                                        </HierarchicalDataTemplate>
+                                        <HierarchicalDataTemplate DataType="{x:Type vm:PageNode}" ItemsSource="{Binding Children}">
+                                            <TextBlock Text="{Binding Title}" Foreground="#C8C8C8" />
+                                        </HierarchicalDataTemplate>
+                                    </TreeView.Resources>
+                                </TreeView>
+                            </DockPanel>
+                        </ad:LayoutAnchorable>
+                    </ad:LayoutAnchorablePane>
+
+                    <ad:LayoutPanel Orientation="Vertical">
+                        <ad:LayoutDocumentPaneGroup Orientation="Horizontal">
+                            <ad:LayoutDocumentPane />
+                        </ad:LayoutDocumentPaneGroup>
+                        <ad:LayoutAnchorablePane DockHeight="230">
+                            <ad:LayoutAnchorable Title="Inspector" ContentId="inspector" CanClose="False" CanHide="False">
+                                <views:InspectorView x:Name="InspectorPane" />
+                            </ad:LayoutAnchorable>
+                        </ad:LayoutAnchorablePane>
+                    </ad:LayoutPanel>
+                </ad:LayoutPanel>
+            </ad:LayoutRoot>
+        </ad:DockingManager>
+    </DockPanel>
+</Window>
