@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ad="https://github.com/Dirkster99/AvalonDock"
         xmlns:adThemes="clr-namespace:AvalonDock.Themes;assembly=AvalonDock.Themes.VS2013"
+        xmlns:app="clr-namespace:StreamDecker.App"
         xmlns:vm="clr-namespace:StreamDecker.App.ViewModels"
         xmlns:views="clr-namespace:StreamDecker.App.Views"
         Title="StreamDecker" Width="1600" Height="900" MinWidth="800" MinHeight="500"
@@ -14,7 +15,50 @@
         </DataTemplate>
     </Window.Resources>
 
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Undo" Executed="OnUndo" CanExecute="CanUndo" />
+        <CommandBinding Command="ApplicationCommands.Redo" Executed="OnRedo" CanExecute="CanRedo" />
+        <CommandBinding Command="ApplicationCommands.Cut" Executed="OnCut" CanExecute="CanUseSelectedKeys" />
+        <CommandBinding Command="ApplicationCommands.Copy" Executed="OnCopy" CanExecute="CanUseSelectedKeys" />
+        <CommandBinding Command="ApplicationCommands.Paste" Executed="OnPaste" CanExecute="CanPaste" />
+        <CommandBinding Command="ApplicationCommands.Delete" Executed="OnDelete" CanExecute="CanUseSelectedKeys" />
+        <CommandBinding Command="ApplicationCommands.SelectAll" Executed="OnSelectAll" CanExecute="CanSelectAll" />
+        <CommandBinding Command="app:EditorCommands.PasteAppearance" Executed="OnPasteAppearance" CanExecute="CanPasteOntoKeys" />
+        <CommandBinding Command="app:EditorCommands.PasteSettings" Executed="OnPasteSettings" CanExecute="CanPasteOntoKeys" />
+        <CommandBinding Command="app:EditorCommands.Apply" Executed="OnApply" CanExecute="CanApply" />
+        <CommandBinding Command="app:EditorCommands.Reload" Executed="OnReload" />
+    </Window.CommandBindings>
+
     <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Margin="6,4" Padding="12,4" Command="app:EditorCommands.Apply"
+                        Content="{Binding ApplyLabel}"
+                        ToolTip="Write the pending changes to the Stream Deck profiles (Ctrl+S). Stream Deck restarts if it is running." />
+                <Menu Background="Transparent" VerticalAlignment="Center">
+                    <MenuItem Header="_File">
+                        <MenuItem Command="app:EditorCommands.Apply" />
+                        <MenuItem Command="app:EditorCommands.Reload" />
+                        <Separator />
+                        <MenuItem Header="E_xit" Click="OnExitClick" />
+                    </MenuItem>
+                    <MenuItem Header="_Edit">
+                        <MenuItem Command="ApplicationCommands.Undo" />
+                        <MenuItem Command="ApplicationCommands.Redo" />
+                        <Separator />
+                        <MenuItem Command="ApplicationCommands.Cut" />
+                        <MenuItem Command="ApplicationCommands.Copy" />
+                        <MenuItem Command="ApplicationCommands.Paste" />
+                        <MenuItem Command="app:EditorCommands.PasteAppearance" />
+                        <MenuItem Command="app:EditorCommands.PasteSettings" />
+                        <Separator />
+                        <MenuItem Command="ApplicationCommands.Delete" />
+                        <MenuItem Command="ApplicationCommands.SelectAll" />
+                    </MenuItem>
+                </Menu>
+            </DockPanel>
+        </Border>
+
         <Border DockPanel.Dock="Bottom" Background="#007ACC" Padding="10,3">
             <TextBlock Text="{Binding StatusText}" Foreground="White" FontSize="12" />
         </Border>
@@ -39,7 +83,7 @@
                             <DockPanel x:Name="ProfilesPane" Background="{StaticResource PanelBrush}">
                                 <DockPanel DockPanel.Dock="Top" Margin="6">
                                     <Button DockPanel.Dock="Right" Content="Reload" Margin="6,0,0,0" Padding="10,4"
-                                            Command="{Binding ReloadCommand}" ToolTip="Re-read all profiles from disk (F5)" />
+                                            Command="app:EditorCommands.Reload" ToolTip="Re-read all profiles from disk (F5)" />
                                     <TextBox x:Name="FilterBox" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="Filter profiles by name" />
                                 </DockPanel>
@@ -82,7 +126,7 @@
                         <ad:LayoutDocumentPaneGroup Orientation="Horizontal">
                             <ad:LayoutDocumentPane />
                         </ad:LayoutDocumentPaneGroup>
-                        <ad:LayoutAnchorablePane DockHeight="230">
+                        <ad:LayoutAnchorablePane DockHeight="250">
                             <ad:LayoutAnchorable Title="Inspector" ContentId="inspector" CanClose="False" CanHide="False">
                                 <views:InspectorView x:Name="InspectorPane" />
                             </ad:LayoutAnchorable>

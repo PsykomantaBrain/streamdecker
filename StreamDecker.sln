@@ -13,6 +13,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StreamDecker.Core.Tests", "tests\StreamDecker.Core.Tests\StreamDecker.Core.Tests.csproj", "{4D24AF17-FCE3-46C0-945B-558B39683E91}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StreamDecker.App.Tests", "tests\StreamDecker.App.Tests\StreamDecker.App.Tests.csproj", "{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -59,6 +61,18 @@ Global
 		{4D24AF17-FCE3-46C0-945B-558B39683E91}.Release|x64.Build.0 = Release|Any CPU
 		{4D24AF17-FCE3-46C0-945B-558B39683E91}.Release|x86.ActiveCfg = Release|Any CPU
 		{4D24AF17-FCE3-46C0-945B-558B39683E91}.Release|x86.Build.0 = Release|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Debug|x64.Build.0 = Debug|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Debug|x86.Build.0 = Debug|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Release|x64.ActiveCfg = Release|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Release|x64.Build.0 = Release|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Release|x86.ActiveCfg = Release|Any CPU
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -67,5 +81,6 @@ Global
 		{1ABD266D-5FA1-4E88-86AC-10BCA4CC7224} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{A606B6A9-B322-4FED-B555-395C0A349B04} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{4D24AF17-FCE3-46C0-945B-558B39683E91} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{3BFBA126-85CC-4EB1-9646-8CC6AE1B4764} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

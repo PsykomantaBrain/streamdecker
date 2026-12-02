@@ -38,12 +38,28 @@ public sealed class ProfileNode : TreeNode
     {
         Device = device;
         Profile = profile;
-
-        for (var i = 0; i < profile.Pages.Count; i++)
-            Children.Add(new PageNode(device, profile.Pages[i], $"Page {PageLabels.ForTopLevel(profile.Pages[i], i)}"));
-        foreach (var page in profile.UnlinkedPages)
-            Children.Add(new PageNode(device, page, "Unlinked page"));
+        Rebuild();
     }
+
+    string structure = "";
+
+    /// <summary>Recreates the page and folder nodes when an edit changed the profile's structure or folder names.</summary>
+    public void Rebuild()
+    {
+        var current = string.Join('|', Profile.Pages.Concat(Profile.UnlinkedPages).Select(Describe));
+        if (current == structure && Children.Count > 0)
+            return;
+        structure = current;
+
+        Children.Clear();
+        for (var i = 0; i < Profile.Pages.Count; i++)
+            Children.Add(new PageNode(Device, Profile.Pages[i], $"Page {PageLabels.ForTopLevel(Profile.Pages[i], i)}"));
+        foreach (var page in Profile.UnlinkedPages)
+            Children.Add(new PageNode(Device, page, "Unlinked page"));
+    }
+
+    static string Describe(Page page) =>
+        $"{page.Id}:{PageLabels.ForFolder(page)}[{string.Join(',', page.Folders.Select(Describe))}]";
 
     public Device Device { get; }
     public Profile Profile { get; }

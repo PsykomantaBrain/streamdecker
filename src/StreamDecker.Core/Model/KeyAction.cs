@@ -57,12 +57,17 @@ public sealed class KeyAction
     public bool FontUnderline => CurrentState?["FontUnderline"] is JsonValue v && v.TryGetValue<bool>(out var underline) && underline;
 
     /// <summary>Points, as shown in the Stream Deck title editor. Some plugins store it as a string.</summary>
-    public double? FontSize => CurrentState?["FontSize"] switch
+    public double? FontSize
     {
-        JsonValue v when v.TryGetValue<double>(out var size) => size,
-        JsonValue v when v.TryGetValue<string>(out var s) && double.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out var size) => size,
-        _ => null,
-    };
+        get
+        {
+            if (CurrentState?["FontSize"] is not JsonValue value)
+                return null;
+            // Going through text covers numbers of any backing type as well as numeric strings.
+            var text = value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : value.ToJsonString();
+            return double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var size) ? size : null;
+        }
+    }
 
     /// <summary>Absolute path of the current state's image, or null when the state has none.</summary>
     public string? ImagePath

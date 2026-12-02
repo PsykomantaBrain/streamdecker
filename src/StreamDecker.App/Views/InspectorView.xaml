@@ -6,23 +6,22 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="Label" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource DimTextBrush}" />
-            <Setter Property="Margin" Value="0,0,12,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,10,0" />
         </Style>
-        <Style x:Key="Value" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#E0E0E0" />
-            <Setter Property="Margin" Value="0,0,0,6" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Style x:Key="Row" TargetType="FrameworkElement">
+            <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
     </UserControl.Resources>
 
     <Grid Margin="12,10">
-        <TextBlock Text="Select a key to inspect it." Foreground="{StaticResource DimTextBrush}"
+        <TextBlock Text="Select one or more keys to edit them." Foreground="{StaticResource DimTextBrush}"
                    HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding HasKey}" Value="False">
+                        <DataTrigger Binding="{Binding HasKeys}" Value="False">
                             <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                     </Style.Triggers>
@@ -30,49 +29,96 @@
             </TextBlock.Style>
         </TextBlock>
 
-        <Grid Visibility="{Binding HasKey, Converter={StaticResource BoolToVisibility}}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="360" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <DockPanel Visibility="{Binding HasKeys, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBlock Text="{Binding Heading}" FontSize="15" FontWeight="SemiBold" Foreground="White" />
+                <TextBlock Text="{Binding Details}" Margin="12,0,0,0" VerticalAlignment="Bottom"
+                           Foreground="{StaticResource DimTextBrush}" />
+            </StackPanel>
 
-            <Grid Grid.Column="0" Margin="0,0,16,0">
+            <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="230" />
+                    <ColumnDefinition Width="330" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{Binding Heading}" FontSize="15" FontWeight="SemiBold"
-                           Foreground="White" Margin="0,0,0,10" />
-                <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Action" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding ActionUuid}" ToolTip="{Binding ActionUuid}" />
-                <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Plugin" />
-                <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding PluginName}" />
-                <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Position" />
-                <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Position}" />
-                <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Title" />
-                <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding Title}" TextWrapping="Wrap" />
-                <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="State" />
-                <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding StateSummary}" />
-                <TextBlock Grid.Row="6" Style="{StaticResource Label}" Text="Image" />
-                <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding ImageFile}" />
+                <DockPanel Grid.Column="0" Margin="0,0,16,0">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <CheckBox DockPanel.Dock="Right" Content="Show" IsChecked="{Binding ShowTitle}" VerticalAlignment="Center"
+                                  ToolTip="Show the title on the key" />
+                        <TextBlock Style="{StaticResource Label}">
+                            <Run Text="Title" />
+                            <Run Text="{Binding TitleMixedHint, Mode=OneWay}" FontStyle="Italic" />
+                        </TextBlock>
+                    </DockPanel>
+                    <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="NoWrap"
+                             VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" />
+                </DockPanel>
+
+                <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                    <DockPanel Style="{StaticResource Row}" Visibility="{Binding HasMultipleStates, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{StaticResource Label}" Text="Editing" Width="70" />
+                        <ComboBox ItemsSource="{Binding StateOptions}" SelectedIndex="{Binding StateIndex}" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Style="{StaticResource Label}" Text="Font size" Width="70" />
+                        <TextBox DockPanel.Dock="Left" Width="60" Text="{Binding FontSize, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Margin="8,0,0,0" ItemsSource="{Binding Alignments}" SelectedItem="{Binding Alignment}"
+                                  ToolTip="Vertical position of the title" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Style="{StaticResource Label}" Text="Style" Width="70" />
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox Content="Bold" IsChecked="{Binding Bold}" Margin="0,0,12,0" />
+                            <CheckBox Content="Italic" IsChecked="{Binding Italic}" Margin="0,0,12,0" />
+                            <CheckBox Content="Underline" IsChecked="{Binding Underline}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Style="{StaticResource Label}" Text="Colour" Width="70" />
+                        <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="3" BorderBrush="#555" BorderThickness="1"
+                                Background="{Binding TitleColorBrush}" />
+                        <TextBox DockPanel.Dock="Left" Width="90" Margin="6,0,0,0" Text="{Binding TitleColor, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="Hex colour, e.g. #ffffff" />
+                        <ItemsControl ItemsSource="{Binding ColorPresets}" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Width="14" Height="14" Margin="0,0,3,0" Cursor="Hand" ToolTip="{Binding}"
+                                            Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{Binding}" BorderBrush="#555" BorderThickness="1" CornerRadius="2" />
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBlock Style="{StaticResource Label}" Text="Image" Width="70" />
+                        <Button DockPanel.Dock="Left" Content="Choose…" Padding="10,3" Command="{Binding ChooseImageCommand}" />
+                        <Button DockPanel.Dock="Left" Content="Clear" Padding="10,3" Margin="6,0,0,0" Command="{Binding ClearImageCommand}"
+                                ToolTip="Remove the custom image so the action's default icon shows" />
+                        <TextBlock Text="{Binding ImageSummary}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{StaticResource DimTextBrush}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                </StackPanel>
+
+                <DockPanel Grid.Column="2">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Settings (read-only)" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding SettingsText, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas"
+                             FontSize="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             AcceptsReturn="True" TextWrapping="NoWrap" VerticalContentAlignment="Top" />
+                </DockPanel>
             </Grid>
-
-            <DockPanel Grid.Column="1">
-                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Label}" Text="Settings" />
-                <TextBox Text="{Binding SettingsText, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas"
-                         FontSize="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                         AcceptsReturn="True" TextWrapping="NoWrap" />
-            </DockPanel>
-        </Grid>
+        </DockPanel>
     </Grid>
 </UserControl>

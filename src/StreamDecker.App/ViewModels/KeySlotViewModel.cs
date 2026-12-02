@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
-using StreamDecker.App.Imaging;
 using StreamDecker.Core.Model;
 
 namespace StreamDecker.App.ViewModels;
@@ -13,7 +12,9 @@ public partial class KeySlotViewModel : ObservableObject
     const double PointsToUnits = 96.0 / 72.0;
     const double DefaultFontPoints = 12;
 
-    public KeySlotViewModel(int column, int row, KeyAction? action, KeyImageCache images)
+    static readonly FontFamily DefaultFontFamily = new("Arial");
+
+    public KeySlotViewModel(int column, int row, KeyAction? action, ImageSource? image)
     {
         Column = column;
         Row = row;
@@ -21,7 +22,7 @@ public partial class KeySlotViewModel : ObservableObject
         if (action is null)
             return;
 
-        Image = images.Get(action.ImagePath);
+        Image = image;
         Title = action.ShowTitle ? action.Title : "";
         FallbackLabel = Image is null && Title.Length == 0 ? action.Name : "";
         TitleFontSize = Math.Max(1, (action.FontSize ?? DefaultFontPoints) * PointsToUnits);
@@ -34,13 +35,11 @@ public partial class KeySlotViewModel : ObservableObject
         };
 
         var style = action.FontStyle;
-        TitleWeight = ContainsAny(style, "Bold", "Fett") ? FontWeights.Bold : FontWeights.Normal;
-        TitleStyle = ContainsAny(style, "Italic", "Kursiv") ? FontStyles.Italic : FontStyles.Normal;
+        TitleWeight = FontStyleNames.IsBold(style) ? FontWeights.Bold : FontWeights.Normal;
+        TitleStyle = FontStyleNames.IsItalic(style) ? FontStyles.Italic : FontStyles.Normal;
         TitleDecorations = action.FontUnderline ? TextDecorations.Underline : null;
         TitleFontFamily = action.FontFamily.Length > 0 ? new FontFamily(action.FontFamily) : DefaultFontFamily;
     }
-
-    static readonly FontFamily DefaultFontFamily = new("Arial");
 
     public int Column { get; }
     public int Row { get; }
@@ -67,8 +66,9 @@ public partial class KeySlotViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
 
-    static bool ContainsAny(string text, params string[] words) =>
-        words.Any(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Highlighted while a drag would drop a key here.</summary>
+    [ObservableProperty]
+    public partial bool IsDropTarget { get; set; }
 
     static Brush ParseBrush(string color)
     {
@@ -85,4 +85,23 @@ public partial class KeySlotViewModel : ObservableObject
             return Brushes.White;
         }
     }
+}
+
+/// <summary>The free-text <c>FontStyle</c> values Stream Deck stores, e.g. "Bold", "Bold Italic", "Fett".</summary>
+public static class FontStyleNames
+{
+    public static bool IsBold(string style) => ContainsAny(style, "Bold", "Fett");
+
+    public static bool IsItalic(string style) => ContainsAny(style, "Italic", "Kursiv");
+
+    public static string Compose(bool bold, bool italic) => (bold, italic) switch
+    {
+        (true, true) => "Bold Italic",
+        (true, false) => "Bold",
+        (false, true) => "Italic",
+        _ => "Regular",
+    };
+
+    static bool ContainsAny(string text, params string[] words) =>
+        words.Any(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
 }

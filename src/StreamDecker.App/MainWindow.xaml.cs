@@ -1,4 +1,5 @@
-﻿using System.Windows;
+using System.ComponentModel;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -10,25 +11,61 @@ namespace StreamDecker.App;
 
 public partial class MainWindow : Window
 {
-    readonly MainViewModel viewModel;
+    // Created before InitializeComponent: command bindings query it while the XAML loads.
+    readonly MainViewModel viewModel = new(Environment.GetEnvironmentVariable("STREAMDECKER_STORE"));
 
     public MainWindow()
     {
         InitializeComponent();
 
-        viewModel = new MainViewModel(Environment.GetEnvironmentVariable("STREAMDECKER_STORE"));
+        viewModel.Confirm = message => MessageBox.Show(this, message, "StreamDecker", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        viewModel.ShowError = message => MessageBox.Show(this, message, "StreamDecker", MessageBoxButton.OK, MessageBoxImage.Error);
+        viewModel.Inspector.ReportError = viewModel.ShowError;
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MainViewModel.PendingChanges) or nameof(MainViewModel.IsBusy))
+                CommandManager.InvalidateRequerySuggested();
+        };
+
         DataContext = viewModel;
         // Content declared inside LayoutAnchorable does not inherit the window's DataContext.
         ProfilesPane.DataContext = viewModel;
         InspectorPane.DataContext = viewModel.Inspector;
 
-        InputBindings.Add(new KeyBinding(viewModel.ReloadCommand, Key.F5, ModifierKeys.None));
         Loaded += async (_, _) =>
         {
             await viewModel.ReloadAsync();
             OpenByName(Environment.GetCommandLineArgs().Skip(1));
         };
     }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (viewModel.IsDirty && !viewModel.Confirm($"There are {viewModel.PendingChanges} unapplied change(s). Close without applying them?"))
+            e.Cancel = true;
+        base.OnClosing(e);
+    }
+
+    void OnUndo(object sender, ExecutedRoutedEventArgs e) => viewModel.Undo();
+    void OnRedo(object sender, ExecutedRoutedEventArgs e) => viewModel.Redo();
+    void OnCut(object sender, ExecutedRoutedEventArgs e) => viewModel.Cut();
+    void OnCopy(object sender, ExecutedRoutedEventArgs e) => viewModel.Copy();
+    void OnPaste(object sender, ExecutedRoutedEventArgs e) => viewModel.Paste();
+    void OnDelete(object sender, ExecutedRoutedEventArgs e) => viewModel.Delete();
+    void OnSelectAll(object sender, ExecutedRoutedEventArgs e) => viewModel.SelectAll();
+    void OnPasteAppearance(object sender, ExecutedRoutedEventArgs e) => viewModel.PasteAppearance();
+    void OnPasteSettings(object sender, ExecutedRoutedEventArgs e) => viewModel.PasteSettings();
+    async void OnApply(object sender, ExecutedRoutedEventArgs e) => await viewModel.ApplyAsync();
+    async void OnReload(object sender, ExecutedRoutedEventArgs e) => await viewModel.ReloadAsync();
+    void OnExitClick(object sender, RoutedEventArgs e) => Close();
+
+    void CanUndo(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanUndo;
+    void CanRedo(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanRedo;
+    void CanUseSelectedKeys(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.HasSelectedKeys;
+    void CanPaste(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanPaste;
+    void CanPasteOntoKeys(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanPasteOntoKeys;
+    void CanSelectAll(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.HasDocument;
+    void CanApply(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanApply;
 
     /// <summary>Opens the named profiles side by side; names come from the command line.</summary>
     void OpenByName(IEnumerable<string> profileNames)
@@ -85,7 +122,7 @@ public partial class MainWindow : Window
             case ProfileNode node when viewModel.CanOpen(node.Profile):
                 document = viewModel.Open(node.Device, node.Profile);
                 break;
-            case PageNode node:
+            case PageNode node when node.Page.Profile.Contains(node.Page):
                 document = viewModel.Open(node.Device, node.Page.Profile, node.Page);
                 break;
             default:

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using StreamDecker.Core.Editing;
 
 namespace StreamDecker.App.Imaging;
 
@@ -12,23 +13,27 @@ public sealed class KeyImageCache
 
     readonly Dictionary<string, (DateTime Written, ImageSource? Image)> cache = new(StringComparer.OrdinalIgnoreCase);
 
-    public ImageSource? Get(string? path)
+    /// <param name="session">Supplies images that edits reference but that are not on disk yet.</param>
+    public ImageSource? Get(string? path, EditSession? session)
     {
         if (string.IsNullOrEmpty(path))
             return null;
 
-        var written = File.GetLastWriteTimeUtc(path);
+        var pending = session?.FindPendingImage(path);
+        var sourcePath = pending is null ? path : pending.SourcePath;
+        // Pending file names are random and never reused, so in-memory images need no version.
+        var written = sourcePath is null ? DateTime.MinValue : File.GetLastWriteTimeUtc(sourcePath);
         if (cache.TryGetValue(path, out var hit) && hit.Written == written)
             return hit.Image;
 
-        var image = Decode(path);
+        var image = Decode(sourcePath, pending?.Bytes);
         cache[path] = (written, image);
         return image;
     }
 
     public void Clear() => cache.Clear();
 
-    static ImageSource? Decode(string path)
+    static ImageSource? Decode(string? path, byte[]? bytes)
     {
         try
         {
@@ -38,7 +43,10 @@ public sealed class KeyImageCache
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
             bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
             bitmap.DecodePixelWidth = DecodePixels;
-            bitmap.UriSource = new Uri(path, UriKind.Absolute);
+            if (bytes is not null)
+                bitmap.StreamSource = new MemoryStream(bytes);
+            else
+                bitmap.UriSource = new Uri(path!, UriKind.Absolute);
             bitmap.EndInit();
             bitmap.Freeze();
             return bitmap;
